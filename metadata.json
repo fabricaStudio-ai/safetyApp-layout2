@@ -1,0 +1,5 @@
+{
+  "name": "Safety App",
+  "description": "Aplicativo de segurança pessoal com gravação de áudio e envio de localização.",
+  "requestFramePermissions": ["microphone", "geolocation", "web-share"]
+}

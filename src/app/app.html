@@ -1,0 +1,202 @@
+<main 
+  class="min-h-screen flex flex-col transition-colors duration-500 font-sans"
+  [ngClass]="{
+    'bg-slate-900 text-slate-200': currentState()?.ui_mode === 'stealth',
+    'bg-rose-100 text-rose-950': currentState()?.nivel_risco === 4,
+    'bg-pink-50 text-rose-950': !currentState() || (currentState()?.ui_mode !== 'stealth' && currentState()?.nivel_risco !== 4)
+  }"
+>
+  <!-- Header -->
+  <header class="p-4 flex justify-between items-center border-b"
+    [ngClass]="{
+      'border-slate-800': currentState()?.ui_mode === 'stealth',
+      'border-rose-200 bg-rose-200/50': currentState()?.nivel_risco === 4,
+      'border-pink-100 bg-white/60 backdrop-blur-md': !currentState() || (currentState()?.ui_mode !== 'stealth' && currentState()?.nivel_risco !== 4)
+    }"
+  >
+    <h1 class="text-xl font-medium tracking-wide text-rose-800" [class.text-slate-300]="currentState()?.ui_mode === 'stealth'">Aurora</h1>
+    <div class="flex gap-2">
+      @if (isRecording()) {
+        <span class="flex items-center gap-1 text-xs font-medium text-rose-600 bg-rose-100 px-2 py-1 rounded-full animate-pulse">
+          <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+          Gravando
+        </span>
+      }
+      @if (locationSaved()) {
+        <span class="flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-100 px-2 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          GPS
+        </span>
+      }
+    </div>
+  </header>
+
+  <div class="flex-1 p-5 max-w-md mx-auto w-full flex flex-col gap-6">
+    
+    @if (!currentState()) {
+      <!-- Initial State -->
+      <div class="flex-1 flex flex-col justify-center gap-4">
+        <h2 class="text-2xl font-medium text-center mb-6 text-rose-900">Como posso ajudar?</h2>
+        
+        <button (click)="reportSituation('desconforto')" class="p-5 rounded-3xl bg-white/80 border border-pink-100 shadow-sm hover:bg-pink-50 transition-all text-left flex flex-col gap-1">
+          <span class="font-medium text-lg text-rose-800">Desconforto / Assédio</span>
+          <span class="text-rose-600/70 text-sm">Alguém está insistindo ou sendo invasivo.</span>
+        </button>
+
+        <button (click)="reportSituation('perseguicao')" class="p-5 rounded-3xl bg-white/80 border border-pink-100 shadow-sm hover:bg-pink-50 transition-all text-left flex flex-col gap-1">
+          <span class="font-medium text-lg text-rose-800">Perseguição</span>
+          <span class="text-rose-600/70 text-sm">Acho que alguém está me seguindo.</span>
+        </button>
+
+        <button (click)="reportSituation('ameaca')" class="p-5 rounded-3xl bg-orange-50/80 border border-orange-100 shadow-sm hover:bg-orange-100 transition-all text-left flex flex-col gap-1">
+          <span class="font-medium text-lg text-orange-800">Ameaça / Encurralamento</span>
+          <span class="text-orange-600/80 text-sm">Fui tocada sem consentimento ou bloqueada.</span>
+        </button>
+
+        <button (click)="reportSituation('agressao')" class="mt-6 p-6 rounded-3xl bg-rose-600 text-white shadow-lg shadow-rose-200 hover:bg-rose-700 transition-all text-center flex flex-col items-center gap-2">
+          <span class="font-semibold text-2xl tracking-wide">Emergência</span>
+          <span class="text-rose-100 text-sm font-light">Agressão ou perigo extremo imediato</span>
+        </button>
+
+        <button (click)="openWhatsApp()" class="mt-2 p-3 text-sm font-medium text-rose-400 hover:text-rose-600 transition-colors text-center flex items-center justify-center gap-2 w-full">
+          <span class="material-icons text-sm">chat</span>
+          Avisar contatos discretamente
+        </button>
+      </div>
+    } @else {
+      <!-- Active State -->
+      <div class="flex flex-col gap-5">
+        
+        <!-- Status Card -->
+        <div class="p-6 rounded-3xl"
+          [ngClass]="{
+            'bg-slate-800 border border-slate-700': currentState()?.ui_mode === 'stealth',
+            'bg-rose-200/50 border border-rose-200': currentState()?.nivel_risco === 4,
+            'bg-white/80 border border-pink-100 shadow-sm': currentState()?.ui_mode !== 'stealth' && currentState()?.nivel_risco !== 4
+          }"
+        >
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-12 h-12 rounded-full flex items-center justify-center font-medium text-xl"
+              [ngClass]="{
+                'bg-slate-700 text-slate-300': currentState()?.ui_mode === 'stealth',
+                'bg-rose-300 text-rose-800': currentState()?.nivel_risco === 4,
+                'bg-orange-200 text-orange-800': currentState()?.nivel_risco === 3,
+                'bg-pink-200 text-rose-700': currentState()?.nivel_risco === 1 || currentState()?.nivel_risco === 2
+              }"
+            >
+              N{{ currentState()?.nivel_risco }}
+            </div>
+            <h2 class="text-xl font-medium leading-tight">{{ currentState()?.mensagem_usuario }}</h2>
+          </div>
+          
+          <div class="space-y-3 mt-5">
+            <h3 class="font-medium text-xs uppercase tracking-widest opacity-60">Ações Recomendadas</h3>
+            <ul class="space-y-2">
+              @for (acao of currentState()?.acoes_recomendadas; track acao) {
+                <li class="opacity-90 flex items-start gap-2 text-sm">
+                  <span class="material-icons text-base opacity-50 mt-0.5">check_circle</span>
+                  {{ acao }}
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-1 gap-3 mt-2">
+          @if (currentState()?.sugerir_ligar_emergencia) {
+            <button (click)="openEmergency()" class="w-full p-4 rounded-2xl bg-rose-600 text-white font-medium text-lg shadow-md shadow-rose-200 hover:bg-rose-700 flex items-center justify-center gap-2 transition-all">
+              <span class="material-icons">local_police</span>
+              Ligar 190
+            </button>
+          }
+
+          @if (currentState()?.sugerir_abrir_whatsapp) {
+            <button (click)="openWhatsApp()" class="w-full p-4 rounded-2xl bg-emerald-500 text-white font-medium shadow-md shadow-emerald-200 hover:bg-emerald-600 flex items-center justify-center gap-2 transition-all">
+              <span class="material-icons">chat</span>
+              Avisar Contatos (WhatsApp)
+            </button>
+          }
+
+          @if (currentState()?.sugerir_abrir_mapa_policia) {
+            <button (click)="openMaps()" class="w-full p-4 rounded-2xl font-medium shadow-sm flex items-center justify-center gap-2 transition-all"
+              [ngClass]="{
+                'bg-slate-800 text-slate-200 hover:bg-slate-700': currentState()?.ui_mode === 'stealth',
+                'bg-white/80 text-rose-900 border border-pink-100 hover:bg-white': currentState()?.ui_mode !== 'stealth'
+              }"
+            >
+              <span class="material-icons">map</span>
+              Buscar Delegacia
+            </button>
+          }
+        </div>
+
+        <!-- Discreet Record Button -->
+        <div class="mt-4 flex justify-center">
+          <button (click)="toggleRecording()" 
+            class="flex items-center gap-2 px-5 py-3 rounded-full text-sm font-medium transition-all"
+            [ngClass]="{
+              'bg-rose-100 text-rose-700 hover:bg-rose-200': !isRecording() && currentState()?.ui_mode !== 'stealth',
+              'bg-rose-600 text-white animate-pulse': isRecording() && currentState()?.ui_mode !== 'stealth',
+              'bg-slate-800 text-slate-400 hover:text-slate-200': !isRecording() && currentState()?.ui_mode === 'stealth',
+              'bg-slate-700 text-rose-400': isRecording() && currentState()?.ui_mode === 'stealth'
+            }"
+          >
+            <span class="material-icons text-lg">{{ isRecording() ? 'mic' : 'mic_none' }}</span>
+            {{ isRecording() ? 'Gravando (Toque para parar)' : 'Gravar Áudio Discretamente' }}
+          </button>
+        </div>
+
+        <button (click)="reset()" class="mt-6 p-3 text-sm font-medium text-center opacity-50 hover:opacity-100 transition-opacity">
+          Estou segura / Cancelar alerta
+        </button>
+
+      </div>
+    }
+
+    <!-- Saved Audios Section -->
+    @if (savedAudios().length > 0) {
+      <div class="mt-6 pt-6 border-t" [ngClass]="currentState()?.ui_mode === 'stealth' ? 'border-slate-800' : 'border-pink-100'">
+        <h3 class="text-lg font-medium mb-4" [ngClass]="currentState()?.ui_mode === 'stealth' ? 'text-slate-300' : 'text-rose-900'">Evidências Salvas</h3>
+        <div class="flex flex-col gap-3">
+          @for (audio of savedAudios(); track audio.id) {
+            <div class="p-4 rounded-2xl flex items-center justify-between shadow-sm transition-all"
+              [ngClass]="currentState()?.ui_mode === 'stealth' ? 'bg-slate-800 border border-slate-700' : 'bg-white/80 border border-pink-100'"
+            >
+              <div class="flex flex-col">
+                <span class="font-medium text-sm">Áudio #{{ audio.id }}</span>
+                <span class="text-xs opacity-60">{{ audio.timestamp | date:'short' }}</span>
+              </div>
+              <div class="flex gap-2">
+                <button (click)="shareAudio(audio)" class="p-2 rounded-full flex items-center justify-center transition-colors"
+                  [ngClass]="currentState()?.ui_mode === 'stealth' ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-rose-50 text-rose-600 hover:bg-rose-100'"
+                  title="Compartilhar no WhatsApp"
+                >
+                  <span class="material-icons text-sm">share</span>
+                </button>
+                <button (click)="deleteAudio(audio.id)" class="p-2 rounded-full flex items-center justify-center transition-colors"
+                  [ngClass]="currentState()?.ui_mode === 'stealth' ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-red-50 text-red-600 hover:bg-red-100'"
+                  title="Apagar"
+                >
+                  <span class="material-icons text-sm">delete</span>
+                </button>
+                @if (audio.synced) {
+                  <span class="p-2 text-emerald-500 flex items-center justify-center" title="Sincronizado">
+                    <span class="material-icons text-sm">cloud_done</span>
+                  </span>
+                } @else {
+                  <button (click)="syncAudio(audio.id)" class="p-2 rounded-full flex items-center justify-center transition-colors"
+                    [ngClass]="currentState()?.ui_mode === 'stealth' ? 'bg-slate-700 text-slate-300 hover:bg-slate-600' : 'bg-blue-50 text-blue-600 hover:bg-blue-100'"
+                    title="Sincronizar"
+                  >
+                    <span class="material-icons text-sm">cloud_upload</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</main>
